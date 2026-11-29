@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<!--
+  Interfaz web del Intérprete – Proyecto Final de Compiladores (UNAM FI · Grupo 5 · Equipo 05).
+  Recibe código fuente del editor o de archivos .txt y muestra en cuatro paneles los datos
+  JSON devueltos por POST /api/ejecutar (tokens, árbol LL(1), tabla de símbolos y consola/errores).
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Intérprete – Proyecto Final de Compiladores (UNAM FI · Grupo 5 · Equipo 05)</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">G5·05</div>
+      <div>
+        <h1>Intérprete – Proyecto Final de Compiladores</h1>
+        <p class="subtitle">UNAM FI · Grupo 5 · Equipo 05 · Paquete unam.fi.compilers.g5.05</p>
+      </div>
+    </div>
+
+    <div class="pipeline-status" aria-label="Estado de las cuatro fases del intérprete">
+      <div class="phase-pill pending" id="phase-lexer">
+        <span class="dot"></span>
+        <span>1. Lexer</span>
+      </div>
+      <span class="phase-arrow">→</span>
+      <div class="phase-pill pending" id="phase-parser">
+        <span class="dot"></span>
+        <span>2. Parser LL(1)</span>
+      </div>
+      <span class="phase-arrow">→</span>
+      <div class="phase-pill pending" id="phase-sdt">
+        <span class="dot"></span>
+        <span>3. SDT</span>
+      </div>
+      <span class="phase-arrow">→</span>
+      <div class="phase-pill pending" id="phase-ejecucion">
+        <span class="dot"></span>
+        <span>4. Ejecución</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- Panel izquierdo: Editor de código y carga de ejemplos/.txt -->
+    <section class="card editor-card">
+      <div class="card-header">
+        <div>
+          <h2>Editor de Código Fuente</h2>
+          <span class="hint">Declaraciones, aritmética (+ - * /), reasignación y printf/print</span>
+        </div>
+        <span class="shortcut-badge">Ctrl + Enter para ejecutar</span>
+      </div>
+
+      <div class="toolbar">
+        <div class="toolbar-group">
+          <label for="example-select" class="sr-only">Ejemplos precargados</label>
+          <select id="example-select" class="select-input">
+            <option value="">Cargar ejemplo precargado...</option>
+            <option value="aritmetica">1. Aritmética + Reasignación + printf (Válido)</option>
+            <option value="prueba40">2. Prueba base (prueba_40_tokens.txt)</option>
+            <option value="error_sintactico">3. Error Sintáctico (falta ';')</option>
+            <option value="error_semantico">4. Error Semántico (tipos incompatibles)</option>
+            <option value="error_ejecucion">5. Error de Ejecución (división entre cero)</option>
+          </select>
+
+          <label for="file-input" class="btn btn-secondary">
+            Cargar .txt
+          </label>
+          <input id="file-input" type="file" accept=".txt" hidden>
+        </div>
+
+        <div class="toolbar-group">
+          <button id="clear-btn" type="button" class="btn btn-ghost">Limpiar</button>
+          <button id="run-btn" type="button" class="btn btn-primary">▶ Ejecutar</button>
+        </div>
+      </div>
+
+      <div class="editor-wrapper">
+        <div id="line-numbers" class="line-numbers" aria-hidden="true">1</div>
+        <textarea
+          id="code-editor"
+          class="code-editor"
+          spellcheck="false"
+          autocomplete="off"
+          placeholder="// Escribe tu código aquí o selecciona un ejemplo precargado..."
+        ></textarea>
+      </div>
+    </section>
+
+    <!-- Panel derecho: cuatro paneles sincronizados con el JSON del servidor -->
+    <section class="inspector-grid">
+      <article class="card panel-card">
+        <div class="card-header">
+          <h2>1. Tokens Encontrados (Lexer)</h2>
+          <span id="total-tokens-badge" class="counter-badge">Total: 0</span>
+        </div>
+
+        <div id="category-summary" class="category-summary">
+          <span class="empty-msg">Ejecuta un programa para ver los tokens por categoría.</span>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Línea</th>
+                <th>Lexema</th>
+                <th>Categoría</th>
+              </tr>
+            </thead>
+            <tbody id="tokens-tbody">
+              <tr>
+                <td colspan="4" class="empty-cell">Sin tokens analizados todavía.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card panel-card">
+        <div class="card-header">
+          <h2>2. Parser LL(1) · Árbol de Instrucciones</h2>
+          <span id="parser-status-badge" class="status-badge pending">Pendiente</span>
+        </div>
+
+        <div id="parser-tree" class="tree-scroll">
+          <p class="empty-msg">Aquí aparecerá cada instrucción validada por la gramática.</p>
+        </div>
+      </article>
+
+      <article class="card panel-card">
+        <div class="card-header">
+          <h2>3. Tabla de Símbolos en Vivo (SDT)</h2>
+          <span id="sdt-status-badge" class="status-badge pending">Pendiente</span>
+        </div>
+
+        <div class="table-scroll">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Variable</th>
+                <th>Tipo</th>
+                <th>Valor en Memoria</th>
+                <th>Línea</th>
+              </tr>
+            </thead>
+            <tbody id="symbols-tbody">
+              <tr>
+                <td colspan="4" class="empty-cell">Sin símbolos registrados todavía.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </article>
+
+      <article class="card panel-card">
+        <div class="card-header">
+          <h2>4. Consola de Salida y Error Handler</h2>
+          <span id="execution-status-badge" class="status-badge pending">Pendiente</span>
+        </div>
+
+        <div class="console-split">
+          <div>
+            <h3 class="subpanel-title">Salida real (printf / print)</h3>
+            <div id="console-output" class="console-box">
+              <span class="empty-msg">Esperando ejecución...</span>
+            </div>
+          </div>
+
+          <div>
+            <h3 class="subpanel-title">Diagnóstico del Error Handler</h3>
+            <div id="error-panel" class="error-box">
+              <span class="empty-msg">Sin errores reportados.</span>
+            </div>
+          </div>
+        </div>
+      </article>
+    </section>
+  </main>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,502 @@
+/*
+ * Hoja de estilos CSS pura para la interfaz del Intérprete (UNAM FI · Grupo 5 · Equipo 05).
+ * Define el diseño de la barra de fases, el editor con numeración de líneas
+ * y los cuatro paneles de inspección sin usar librerías ni frameworks externos.
+ */
+:root {
+  --bg-main: #0d1321;
+  --bg-panel: #151e30;
+  --bg-elevated: #1c2840;
+  --bg-input: #0b101b;
+  --border: #2a3958;
+  --text-main: #e6edf7;
+  --text-muted: #93a4c3;
+  --accent-blue: #3b82f6;
+  --accent-gold: #eab308;
+  --ok-bg: rgba(34, 197, 94, 0.14);
+  --ok-text: #4ade80;
+  --ok-border: rgba(74, 222, 128, 0.35);
+  --err-bg: rgba(239, 68, 68, 0.14);
+  --err-text: #f87171;
+  --err-border: rgba(248, 113, 113, 0.4);
+  --pending-bg: rgba(148, 163, 184, 0.12);
+  --pending-text: #cbd5e1;
+  --font-sans: "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", "Courier New", monospace;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background-color: var(--bg-main);
+  color: var(--text-main);
+  font-family: var(--font-sans);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+}
+
+/* Barra superior e indicadores del pipeline */
+.topbar {
+  background-color: var(--bg-panel);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-badge {
+  background: linear-gradient(135deg, var(--accent-blue), #1d4ed8);
+  border: 1px solid rgba(234, 179, 8, 0.55);
+  color: #fff;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.brand h1 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.subtitle {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.pipeline-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.phase-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  border: 1px solid var(--border);
+}
+
+.phase-pill .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: currentColor;
+}
+
+.phase-pill.pending,
+.status-badge.pending {
+  background-color: var(--pending-bg);
+  color: var(--pending-text);
+  border-color: var(--border);
+}
+
+.phase-pill.ok,
+.status-badge.ok {
+  background-color: var(--ok-bg);
+  color: var(--ok-text);
+  border-color: var(--ok-border);
+}
+
+.phase-pill.error,
+.status-badge.error {
+  background-color: var(--err-bg);
+  color: var(--err-text);
+  border-color: var(--err-border);
+}
+
+.phase-arrow {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* Distribución principal (editor a la izquierda, 4 paneles a la derecha) */
+.workspace {
+  flex: 1;
+  padding: 16px 20px;
+  display: grid;
+  grid-template-columns: minmax(340px, 0.95fr) 1.35fr;
+  gap: 16px;
+  align-items: stretch;
+}
+
+.card {
+  background-color: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.card-header {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background-color: rgba(28, 40, 64, 0.55);
+}
+
+.card-header h2 {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.hint {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.shortcut-badge,
+.counter-badge,
+.status-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 4px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.shortcut-badge {
+  color: var(--accent-gold);
+  background-color: rgba(234, 179, 8, 0.1);
+  border-color: rgba(234, 179, 8, 0.3);
+}
+
+.counter-badge {
+  color: #93c5fd;
+  background-color: rgba(59, 130, 246, 0.15);
+  border-color: rgba(59, 130, 246, 0.35);
+}
+
+/* Barra de botones del editor */
+.toolbar {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.select-input {
+  background-color: var(--bg-input);
+  color: var(--text-main);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 0.82rem;
+  max-width: 260px;
+}
+
+.btn {
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 7px 13px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease, transform 0.1s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.btn:hover { opacity: 0.92; }
+.btn:active { transform: translateY(1px); }
+
+.btn-primary {
+  background-color: var(--accent-blue);
+  color: #ffffff;
+}
+
+.btn-secondary {
+  background-color: var(--bg-elevated);
+  border-color: var(--border);
+  color: var(--text-main);
+}
+
+.btn-ghost {
+  background-color: transparent;
+  border-color: var(--border);
+  color: var(--text-muted);
+}
+
+/* Editor con números de línea sincronizados */
+.editor-card { min-height: 620px; }
+
+.editor-wrapper {
+  flex: 1;
+  display: flex;
+  background-color: var(--bg-input);
+  overflow: hidden;
+  min-height: 480px;
+}
+
+.line-numbers {
+  width: 46px;
+  padding: 12px 6px;
+  background-color: #090d16;
+  border-right: 1px solid var(--border);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  text-align: right;
+  user-select: none;
+  overflow: hidden;
+}
+
+.line-num {
+  padding-right: 4px;
+  border-radius: 3px;
+}
+
+.line-num.error-line {
+  background-color: var(--err-bg);
+  color: var(--err-text);
+  font-weight: 700;
+}
+
+.code-editor {
+  flex: 1;
+  background-color: transparent;
+  color: var(--text-main);
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 12px;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  line-height: 1.5;
+  tab-size: 4;
+  white-space: pre;
+  overflow: auto;
+}
+
+/* Paneles derechos de resultados */
+.inspector-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(280px, 1fr));
+  grid-template-rows: minmax(295px, 1fr) minmax(295px, 1fr);
+  gap: 14px;
+}
+
+.panel-card {
+  min-height: 295px;
+  max-height: 410px;
+}
+
+.category-summary {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 38px;
+  align-items: center;
+}
+
+.cat-chip {
+  font-size: 0.72rem;
+  font-family: var(--font-mono);
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background-color: var(--bg-elevated);
+}
+
+.table-scroll,
+.tree-scroll {
+  flex: 1;
+  overflow: auto;
+  padding: 8px 12px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.8rem;
+}
+
+.data-table th {
+  text-align: left;
+  color: var(--text-muted);
+  font-weight: 600;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  position: sticky;
+  top: 0;
+  background-color: var(--bg-panel);
+}
+
+.data-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid rgba(42, 57, 88, 0.5);
+  font-family: var(--font-mono);
+  word-break: break-word;
+}
+
+.empty-cell,
+.empty-msg {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-family: var(--font-sans);
+}
+
+.empty-cell {
+  text-align: center;
+  padding: 18px 8px;
+}
+
+.badge-cat {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.cat-keyword { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
+.cat-identifier { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; }
+.cat-operator { background: rgba(234, 179, 8, 0.18); color: #fde047; }
+.cat-constant { background: rgba(34, 197, 94, 0.18); color: #86efac; }
+.cat-punctuation { background: rgba(148, 163, 184, 0.18); color: #cbd5e1; }
+.cat-no_reconocido { background: var(--err-bg); color: var(--err-text); }
+
+/* Nodos del árbol sintáctico */
+.ast-node {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent-blue);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+  font-size: 0.8rem;
+}
+
+.ast-node-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 4px;
+}
+
+.ast-type {
+  font-weight: 600;
+  color: #93c5fd;
+  font-family: var(--font-mono);
+}
+
+.ast-line {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.ast-detail {
+  font-family: var(--font-mono);
+  color: var(--text-main);
+}
+
+/* Consola de salida y Error Handler */
+.console-split {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 12px;
+  overflow: auto;
+}
+
+.subpanel-title {
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.console-box,
+.error-box {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  min-height: 76px;
+}
+
+.console-line {
+  color: #86efac;
+  padding: 2px 0;
+}
+
+.error-card {
+  background-color: var(--err-bg);
+  border: 1px solid var(--err-border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  color: var(--err-text);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+}
+
+.error-card strong {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.ok-note {
+  color: var(--ok-text);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+}
+
+@media (max-width: 1100px) {
+  .workspace { grid-template-columns: 1fr; }
+  .inspector-grid { grid-template-columns: 1fr; grid-template-rows: auto; }
+  .panel-card { max-height: none; }
+}

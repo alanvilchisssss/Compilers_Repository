@@ -1,0 +1,5 @@
+# Ignora archivos temporales de bytecode generados por Python al ejecutar el intérprete.
+# Mantiene limpio el directorio de entrega para git status y git push.
+__pycache__/
+*.pyc
+*.pyo

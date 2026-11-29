@@ -1,0 +1,14 @@
+// Prueba base del curso: declaraciones simples, asignaciones e impresion con printf y print.
+// Recibe codigo fuente valido de prueba y produce 49 tokens, Parsing Success! y SDT Verified!.
+// Salida esperada en consola: cuatro lineas impresas con los valores de x, promedio y letra.
+
+int a;
+int x = 10;
+int copia = x;
+float promedio = 30.5;
+char letra = 'A';
+
+printf("This is an example");
+printf("El valor de x es: ", x);
+printf("El promedio final es: ", promedio);
+print("Fin de la prueba con exito: ", letra);

@@ -1,0 +1,7 @@
+// Prueba de error sintactico: omision del delimitador ';' al final de una instruccion.
+// El Lexer reconoce todos los tokens, pero el Parser LL(1) detecta el cierre faltante.
+// Devuelve error en fase Sintactico indicando la linea exacta donde falto ';'.
+
+int x = 10;
+int y = 20
+printf("Valor de x: ", x);

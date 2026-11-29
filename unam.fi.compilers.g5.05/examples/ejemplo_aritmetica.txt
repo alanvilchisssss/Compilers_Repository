@@ -1,0 +1,15 @@
+// Prueba valida de aritmetica, parentesis, reasignacion de variables y salida printf/print.
+// Recibe expresiones con +, -, *, / evaluadas con Pila y actualiza la TablaSimbolos.
+// Devuelve ejecucion exitosa con resultado=30, promedio=7.5 y grupo='A'.
+
+int a = 10;
+int b = 4;
+int resultado = (a + b) * 2 - 3;
+float promedio = (10.5 + 4.5) / 2.0;
+char grupo = 'A';
+
+resultado = resultado + 5;
+
+printf("Resultado final: ", resultado);
+printf("Promedio calculado: ", promedio);
+print("Grupo asignado: ", grupo);
