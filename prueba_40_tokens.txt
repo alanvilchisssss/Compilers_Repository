@@ -1,4 +1,4 @@
-int a=50.5;
+int a=50
 int x = 10;
 int copia = x;
 float promedio = 30.5;
