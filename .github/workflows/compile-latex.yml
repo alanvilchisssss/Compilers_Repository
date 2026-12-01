@@ -4,7 +4,7 @@ on:
   push:
     branches: [ "main" ]
     paths:
-      - 'Documentation/Reporte#2/**'
+      - 'Documentation/Reporte#3/**'
   workflow_dispatch:
 
 jobs:
@@ -18,10 +18,10 @@ jobs:
         uses: xu-cheng/latex-action@v3
         with:
           root_file: unam.gp5.tex
-          working_directory: 'Documentation/Reporte#2'
+          working_directory: 'Documentation/Reporte#3'
 
       - name: Subir PDF generado como artefacto
         uses: actions/upload-artifact@v4
         with:
           name: unam.gp5
-          path: 'Documentation/Reporte#2/unam.gp5.pdf'
+          path: 'Documentation/Reporte#3/unam.gp5.pdf'
