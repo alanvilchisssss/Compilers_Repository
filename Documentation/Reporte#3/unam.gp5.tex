@@ -1,0 +1,398 @@
+\documentclass[letterpaper,12pt,oneside]{article}
+\usepackage[top=0.9in, left=1.1in, right=1.1in, bottom=0.9in]{geometry}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[english]{babel}
+\usepackage{caption, subcaption}
+\usepackage{graphicx}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{amsmath,amssymb}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{automata, positioning, arrows.meta, bending}
+\usepackage{setspace}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage{hyperref}
+
+\graphicspath{{./}{./figs/}}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    citecolor=blue!70!black,
+    urlcolor=blue!70!black
+}
+
+\begin{document}
+\sloppy
+
+\begin{titlepage}
+    \centering
+    \setlength{\parindent}{0pt}
+
+    \includegraphics[width=3.0cm]{UNAM_LOGO2.png}\par
+    \vspace{0.35cm}
+
+    {\Large\bfseries Universidad Nacional Autónoma de México\par}
+    \vspace{0.15cm}
+    {\large Facultad de Ingeniería\par}
+    \vspace{0.1cm}
+    {\normalsize Computer Engineering\par}
+
+    \vfill
+
+    {\large\bfseries Compilers (Group 5)\par}
+    \vspace{0.1cm}
+    {\normalsize Professor: E.M. René Adrián Dávila Pérez\par}
+
+    \vfill
+
+    \rule{\textwidth}{0.6pt}\par
+    \vspace{0.3cm}
+    \begin{spacing}{1.2}
+        {\Large\bfseries FINAL PROJECT REPORT:\\
+        GLASS-BOX INTERPRETER (VITRO EDU)\par}
+    \end{spacing}
+    \vspace{0.2cm}
+    {\normalsize 4-Phase Architecture in Pure Python: Lexer, $LL(1)$ Parser, Symbol Table, Executor, and Business Model\par}
+    \vspace{0.15cm}
+    {\small Architecture package: \texttt{unam.fi.compilers.g5.05}\par}
+    \vspace{0.25cm}
+    \rule{\textwidth}{0.6pt}\par
+
+    \vfill
+
+    \textbf{Team 05 Members:}\par
+    \vspace{0.15cm}
+    \begin{spacing}{1.15}
+        319088058 \textit{(Documentation)} \\
+        321634421 \textit{(Project Manager)} \\
+        321037530 \textit{(Software Developer)} \\
+        424490412 \textit{(State Machine Developer)} \\
+        321009298 \textit{(Presenter)}
+    \end{spacing}
+
+    \vspace{0.4cm}
+    \textbf{Group:} 5 \quad|\quad \textbf{Semester:} 2027-1\par
+
+    \vfill
+
+    Ciudad Universitaria, CDMX. November 2026\par
+    \vspace{0.1cm}
+    {\footnotesize Repository: \url{https://github.com/alanvilchisssss/Compilers_Repository}\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\section{Introduction}
+
+\subsection{Problem Statement}
+In introductory programming and compilers courses, traditional tools such as GCC or conventional interpreters work as \textit{black boxes}: students write source code, press run, and only receive a final output or a cryptic error message, without being able to observe what happened during lexical, syntactic, or semantic analysis, or inside variable memory.
+
+To address both the technical requirements of the course and this educational gap, we designed and implemented the final version of our \textit{Glass-Box Interpreter} under the identity \textbf{Vitro Edu}, packaged in \texttt{unam.fi.compilers.g5.05}. Unlike previous partial deliveries limited to validating isolated declarations in the console, the final system integrates the four complete execution phases in a modular, object-oriented way---\textbf{Lexical Analyzer (Lexer)}, \textbf{Syntax Analyzer ($LL(1)$)}, \textbf{Symbol Table}, and \textbf{Executor}---exposing them in real time through an interactive four-panel web interface and a command-line interface, all built from scratch in pure Python without external libraries.
+
+\subsection{Motivation}
+The complete development of a white-box interpreter in standard Python responds to key principles of compiler theory~\cite{aho2006} and real needs in the university classroom:
+\begin{itemize}
+    \item \textbf{Full transparency (White-box):} By not using automatic generators or third-party libraries, every component of the core (\texttt{core/}) is auditable, understandable, and adaptable by both students and professors.
+    \item \textbf{Deterministic analysis without backtracking:} Applying left factoring to the Context-Free Grammar allows the $LL(1)$ analyzer to resolve declarations and expressions in linear time $O(n)$ by inspecting a single lookahead token.
+    \item \textbf{Real evaluation and live memory:} Beyond validating the grammar, the interpreter evaluates arithmetic expressions with operator precedence, updates values in the Symbol Table, and produces executable results in the console.
+    \item \textbf{Accurate diagnosis per phase:} Distinguishing between lexical, syntactic, semantic (memory), and runtime errors makes it possible to show the exact stage and line where the student's code failed.
+\end{itemize}
+
+\subsection{Objectives}
+\textbf{General Objective:} \\
+Design, implement, and document the complete glass-box interpreter \textbf{Vitro Edu} inside the package \texttt{unam.fi.compilers.g5.05} in pure Python, integrating lexical analysis, $LL(1)$ syntax analysis, a symbol table, arithmetic execution, and a four-panel visual interface, along with its EdTech commercial proposal.
+
+\textbf{Specific Objectives:}
+\begin{itemize}
+    \item Implement the lexical analyzer using reserved word dictionaries and regular expressions to classify tokens while preserving their lexeme, category, and line number.
+    \item Design and implement the predictive top-down $LL(1)$ syntax analyzer with left factoring and support for declarations, assignments, arithmetic expressions with precedence, and output statements (\texttt{print}/\texttt{printf}).
+    \item Dynamically manage the Symbol Table (name, type, and value) and the instruction executor with structured error handling per phase.
+    \item Integrate the interpreter core with a lightweight local server (\texttt{http.server} and \texttt{json}) to feed the four-panel web interface, while keeping direct console execution (\texttt{main\_cli.py}).
+    \item Validate the final interpreter through complete execution tests and structure the financial and SaaS subscription model for \textbf{Vitro Edu}.
+\end{itemize}
+
+\section{Theoretical Framework}
+
+\subsection{Phases of an Open-Box Interpreter}
+According to classic compiler theory~\cite{aho2006}, an interpreter processes source code sequentially before evaluating each instruction directly without generating a standalone binary. In \textbf{Vitro Edu}, this process is divided into four visible stages:
+\begin{enumerate}
+    \item \textbf{Lexical Analysis (Lexer):} Scans the character stream and splits it into classified \textit{tokens} (reserved words, identifiers, operators, numbers, and delimiters).
+    \item \textbf{Syntax Analysis ($LL(1)$ Parser):} Receives the tokens and verifies their hierarchical structure through predictive top-down analysis from left to right, leftmost derivation, and $1$ lookahead token.
+    \item \textbf{Semantic Analysis and Symbol Table:} Verifies context-dependent rules (prior declaration, no duplicates, and type compatibility) and keeps the current state of each variable in memory.
+    \item \textbf{Execution:} Evaluates expressions respecting mathematical precedence and parentheses, updates memory, and generates console output or the corresponding error diagnosis.
+\end{enumerate}
+
+\subsection{Left-Factored Context-Free Grammar (CFG)}
+To avoid ambiguities caused by common prefixes in declarations (where \texttt{int x;} and \texttt{int x = 10;} start the exact same way), \textbf{left factoring} is applied. Likewise, to respect arithmetic precedence (\texttt{*}, \texttt{/} before \texttt{+}, \texttt{-}) and grouping with parentheses without left recursion, the grammar of the final interpreter is defined as:
+
+\begin{align}
+    \text{Program}  &\to \text{StmtList} \ \$ \\
+    \text{StmtList} &\to \text{Stmt} \ \text{StmtList} \mid \varepsilon \\
+    \text{Stmt}     &\to \text{Decl} \mid \text{Assign} \mid \text{PrintStmt} \\
+    \text{Decl}     &\to \text{Type} \ \mathbf{id} \ \text{Decl'} \\
+    \text{Decl'}    &\to \mathbf{;} \;\Big|\; \mathbf{=} \ \text{Expr} \ \mathbf{;} \\
+    \text{Assign}   &\to \mathbf{id} \ \mathbf{=} \ \text{Expr} \ \mathbf{;} \\
+    \text{PrintStmt}&\to \text{PrintKw} \ \mathbf{(} \ \text{Expr} \ \mathbf{)} \ \mathbf{;}
+\end{align}
+
+And for the evaluation of arithmetic expressions with precedence:
+\begin{align}
+    \text{Expr}   &\to \text{Term} \ \text{Expr'} \\
+    \text{Expr'}  &\to (\mathbf{+} \mid \mathbf{-}) \ \text{Term} \ \text{Expr'} \mid \varepsilon \\
+    \text{Term}   &\to \text{Factor} \ \text{Term'} \\
+    \text{Term'}  &\to (\mathbf{*} \mid \mathbf{/}) \ \text{Factor} \ \text{Term'} \mid \varepsilon \\
+    \text{Factor} &\to \mathbf{num} \mid \mathbf{id} \mid \mathbf{(} \ \text{Expr} \ \mathbf{)}
+\end{align}
+
+where $\text{Type} \to \mathbf{int} \mid \mathbf{float}$ and $\text{PrintKw} \to \mathbf{print} \mid \mathbf{printf}$. By grouping the common prefix $\text{Type} \ \mathbf{id}$ in $\text{Decl}$, the analyzer reads the type and identifier only once, and chooses the right path in $\text{Decl'}$ simply by checking whether the next token is \texttt{;} or \texttt{=}.
+
+\subsection{Semantic Rules, Symbol Table, and Error Handling}
+Table~\ref{tab:reglas_semanticas} summarizes the verification and execution rules that accompany the grammar during the traversal of each instruction, where $\text{SymTab}$ represents the Symbol Table in memory.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Semantic rules and execution actions associated with each statement of the interpreter.}
+\label{tab:reglas_semanticas}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.8cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Construct} & \textbf{Semantic Validation and Memory / Execution Action} \\
+\midrule
+$\text{Decl} \to \text{Type}\ \mathbf{id}\ \mathbf{;}$ &
+Verifies that $\mathbf{id} \notin \text{SymTab}$. Registers $\mathbf{id}$ with its declared type and initialized state set to false (no assigned value). \\
+\addlinespace
+$\text{Decl} \to \text{Type}\ \mathbf{id}\ \mathbf{=}\ \text{Expr}\ \mathbf{;}$ &
+Verifies that $\mathbf{id} \notin \text{SymTab}$, evaluates $\text{Expr}$, and stores the resulting value in $\text{SymTab}[\mathbf{id}]$ respecting the type (\texttt{int} or \texttt{float}). \\
+\addlinespace
+$\text{Assign} \to \mathbf{id}\ \mathbf{=}\ \text{Expr}\ \mathbf{;}$ &
+Checks that $\mathbf{id} \in \text{SymTab}$. Evaluates $\text{Expr}$ and updates the stored value in memory; if it was not declared, emits a semantic error with the line number. \\
+\addlinespace
+$\text{Factor} \to \mathbf{id}$ &
+Looks up $\mathbf{id}$ in $\text{SymTab}$. If it does not exist or has not been initialized, stops execution reporting the exact semantic error. \\
+\addlinespace
+$\text{Term'} \to \mathbf{/}\ \text{Factor}\ \text{Term'}$ &
+Checks that the evaluated divisor is not zero; on division by zero, reports a runtime error indicating the line. \\
+\addlinespace
+$\text{PrintStmt}$ &
+Evaluates the argument inside \texttt{print(...)} or \texttt{printf(...)} and sends the result to the interpreter's output console. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{System Development and Architecture}
+
+\subsection{Modular Architecture in Pure Python (White-Box)}
+The final project was structured under the Object-Oriented Programming paradigm inside the package \texttt{unam.fi.compilers.g5.05}, using exclusively Python standard library modules (\texttt{re}, \texttt{os}, \texttt{sys}, \texttt{json}, \texttt{http.server}) and native web technologies (HTML, CSS, and JavaScript):
+
+\begin{itemize}
+    \item \textbf{\texttt{core/}:} Contains the complete interpreter engine separated by responsibilities: lexical analyzer based on reserved word dictionaries and regular expressions, $LL(1)$ syntax analyzer, symbol table, expression executor, and error diagnosis classes per phase.
+    \item \textbf{\texttt{web/}:} Contains the \textit{Glass-Box} graphical interface that simultaneously displays the four live panels (Tokens, Parser Decisions, Symbol Table in memory, and Console for results/errors).
+    \item \textbf{\texttt{server.py}:} Starts a local HTTP server using \texttt{http.server} that receives code from the browser, invokes the engine in \texttt{core/}, and returns the complete trace of the four phases in \texttt{json} format.
+    \item \textbf{\texttt{main\_cli.py}:} Allows running the same core directly from the terminal, reading manual input or test files stored in \texttt{examples/}.
+\end{itemize}
+
+\subsection{State Flow of the $LL(1)$ Syntax Analyzer}
+Figure~\ref{fig:flujo_parser} shows the state diagram of the final interpreter's syntax analyzer, reflecting the deterministic dispatch towards declarations (left-factored), reassignments, and print statements.
+
+\begin{figure}[H]
+    \centering
+    \begin{tikzpicture}[
+        scale=0.72,
+        transform shape,
+        >={Stealth[round]},
+        shorten >=1pt,
+        auto,
+        every state/.style={draw=black, thick, align=center, minimum size=1.7cm, font=\small},
+        every edge/.style={draw=black, ->, >={Stealth[round]}, thick}
+    ]
+        \node[state, initial, initial text={}] (inicio) at (0,0) {Start};
+
+        \node[state] (tipo) at (-4.4, -2.5) {Type\\read};
+        \node[state] (id_decl) at (-4.4, -5.4) {Id\\read};
+        \node[state] (asig_decl) at (-6.6, -8.2) {Assign.\\(\texttt{=})};
+        \node[state] (expr_decl) at (-4.4, -10.7) {Expr\\evaluated};
+
+        \node[state] (id_asig) at (0, -3.5) {Var.\\read};
+        \node[state] (eq_asig) at (0, -6.7) {Operator\\\texttt{=}};
+        \node[state] (expr_asig) at (0, -9.9) {Expr\\evaluated};
+
+        \node[state] (fn_print) at (4.4, -2.5) {Print\\read};
+        \node[state] (par_ab) at (4.4, -5.4) {Open\\paren.};
+        \node[state] (expr_pr) at (4.4, -8.2) {Arg.\\evaluated};
+        \node[state] (par_ci) at (4.4, -10.7) {Close\\paren.};
+
+        \node[state, accepting] (aceptado) at (0, -13.4) {Accepted};
+
+        \path
+            (inicio) edge node[above left, font=\footnotesize] {\texttt{int, float}} (tipo)
+            (tipo) edge node[left, font=\footnotesize] {\texttt{id}} (id_decl)
+            (id_decl) edge node[above left, font=\footnotesize] {\texttt{=}} (asig_decl)
+            (asig_decl) edge node[below left, font=\footnotesize] {\texttt{Expr}} (expr_decl)
+            (expr_decl) edge node[below left, font=\footnotesize] {\texttt{;}} (aceptado)
+            (id_decl) edge[bend left=18] node[right, pos=0.45, font=\footnotesize] {\texttt{;}} (aceptado);
+
+        \path
+            (inicio) edge node[right, font=\footnotesize] {\texttt{id}} (id_asig)
+            (id_asig) edge node[right, font=\footnotesize] {\texttt{=}} (eq_asig)
+            (eq_asig) edge node[right, font=\footnotesize] {\texttt{Expr}} (expr_asig)
+            (expr_asig) edge node[right, font=\footnotesize] {\texttt{;}} (aceptado);
+
+        \path
+            (inicio) edge node[above right, font=\footnotesize] {\texttt{print, printf}} (fn_print)
+            (fn_print) edge node[right, font=\footnotesize] {\texttt{(}} (par_ab)
+            (par_ab) edge node[right, font=\footnotesize] {\texttt{Expr}} (expr_pr)
+            (expr_pr) edge node[right, font=\footnotesize] {\texttt{)}} (par_ci)
+            (par_ci) edge node[below right, font=\footnotesize] {\texttt{;}} (aceptado);
+
+        \draw[->, >={Stealth[round]}, thick]
+            (aceptado.east) -- (6.8, -13.4) -- node[right, font=\footnotesize, align=left] {next\\statement} (6.8, 0) -- (inicio.east);
+        \path
+            (aceptado) edge[loop below] node[font=\footnotesize] {\texttt{\$ (EOF)}} (aceptado);
+    \end{tikzpicture}
+    \caption{State machine of the $LL(1)$ syntax analyzer for the final interpreter.}
+    \label{fig:flujo_parser}
+\end{figure}
+
+When starting each instruction in the \textbf{Start} state, the lookahead token uniquely determines which of the three branches to execute:
+\begin{enumerate}
+    \item \textbf{Declaration (\texttt{int}, \texttt{float}):} Consumes the type and identifier; in \textit{Id read} it applies left factoring, closing immediately if \texttt{;} appears or evaluating the initializing expression if \texttt{=} appears.
+    \item \textbf{Assignment (\texttt{id}):} Checks for the prior existence of the variable in the Symbol Table, expects \texttt{=}, evaluates \texttt{Expr}, and closes with \texttt{;}.
+    \item \textbf{Print (\texttt{print}, \texttt{printf}):} Validates opening and closing parentheses around \texttt{Expr}, closes with \texttt{;}, and writes the result to the console.
+\end{enumerate}
+
+\subsection{Real-Time Operation of the Four Panels}
+When pressing \textbf{Run} in the \textbf{Vitro Edu} web interface, the server sequentially runs the \texttt{core/} engine and returns a structured response that feeds the four parallel panels:
+\begin{itemize}
+    \item \textbf{Panel 1 --- Pieces (Lexer):} Ordered list of all identified tokens with their lexeme, category, and line number.
+    \item \textbf{Panel 2 --- Order (Parser):} Trace of the $LL(1)$ rules chosen in each instruction, showing which path the left factoring took.
+    \item \textbf{Panel 3 --- Memory (Symbol Table):} Updated table with each registered variable, its data type (\texttt{int}/\texttt{float}), and its latest value in memory.
+    \item \textbf{Panel 4 --- Console and Diagnosis:} Displays the output produced by \texttt{print} statements or, in case of failure, an exact diagnosis indicating the phase (Lexical, Syntactic, Semantic, or Runtime) and the affected line.
+\end{itemize}
+
+\section{Tests and Results of the Final Interpreter}
+
+To validate the real behavior of the program presented at the end of the course, four comprehensive tests were designed to exercise all four phases of the final interpreter (declarations, arithmetic precedence, parentheses, memory updates, and error detection per phase).
+
+\subsection{Test Scenarios and Execution Trace}
+Table~\ref{tab:pruebas_finales} documents the input, the response in each of the phases, and the final result obtained in the interpreter.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Comprehensive tests executed on the final glass-box interpreter.}
+\label{tab:pruebas_finales}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{2.9cm} >{\raggedright\arraybackslash}p{4.0cm} >{\raggedright\arraybackslash}X}
+\toprule
+\textbf{Scenario} & \textbf{Input Code} & \textbf{4-Phase Trace and Result} \\
+\midrule
+\textbf{Test 1}\newline (Arithmetic and precedence) &
+\texttt{int x = 10;}\newline
+\texttt{int y = x + 5 * 2;}\newline
+\texttt{print(y);} &
+\textbf{Lexer:} 18 valid tokens.\newline
+\textbf{Parser:} 2 declarations (\texttt{=} path) + 1 \texttt{print}; resolves \texttt{5 * 2} before addition.\newline
+\textbf{Memory:} \texttt{x (int) = 10}, \texttt{y (int) = 20}.\newline
+\textbf{Console:} \texttt{> 20} (0 errors). \\
+\addlinespace
+\textbf{Test 2}\newline (Factoring and parentheses) &
+\texttt{float a;}\newline
+\texttt{a = (10 + 5) / 3;}\newline
+\texttt{print(a);} &
+\textbf{Lexer:} 17 valid tokens.\newline
+\textbf{Parser:} \texttt{float a;} takes \texttt{;} path (simple declaration); then assignment with parentheses.\newline
+\textbf{Memory:} \texttt{a (float)} is declared empty and then updated to \texttt{5.0}.\newline
+\textbf{Console:} \texttt{> 5.0} (0 errors). \\
+\addlinespace
+\textbf{Test 3}\newline (Syntax error) &
+\texttt{int a = 10}\newline
+\texttt{print(a);} &
+\textbf{Lexer:} 9 tokens recognized correctly.\newline
+\textbf{Parser:} Rejected for missing \texttt{;} at the end of line 1.\newline
+\textbf{Memory / Console:} Execution halted; diagnosis in \textbf{Syntax Phase (line 1)}. \\
+\addlinespace
+\textbf{Test 4}\newline (Semantic memory error) &
+\texttt{int x = z + 5;}\newline
+\texttt{print(x);} &
+\textbf{Lexer and Parser:} Valid lexical and grammatical structure.\newline
+\textbf{Memory:} When evaluating \texttt{z}, no record exists in the Symbol Table.\newline
+\textbf{Console:} Diagnosis in \textbf{Semantic Phase (line 1)}: undeclared variable \texttt{z}. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Visual Evidence of the Final Interpreter}
+Figures~\ref{fig:evidencia_web_ok} and~\ref{fig:evidencia_web_err} show the screenshots of the final interpreter's execution (the four-panel web interface and error diagnosis).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{captura_final_ok.png}
+    \caption{Successful execution across the four glass-box panels of \textbf{Vitro Edu} (Test 1).}
+    \label{fig:evidencia_web_ok}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth]{captura_final_error.png}
+    \caption{Accurate error diagnosis per phase in the final interpreter (Tests 3 and 4).}
+    \label{fig:evidencia_web_err}
+\end{figure}
+
+\section{Value Proposition and Business Model: Vitro Edu}
+
+\subsection{EdTech Positioning and Differentiation}
+Attempting to commercialize a conventional production compiler is not viable against well-established free tools like GCC or Python. Therefore, \textbf{Vitro Edu} is positioned as an EdTech platform for \textbf{Glass-Box Compilation} aimed at universities, computer labs, and early-semester students.
+
+Its differential value lies in opening all four stages of the interpreter simultaneously directly in the browser, without requiring local installations on lab computers. Because it is implemented in pure Python with no licenses or external dependencies, cloud deployment and maintenance costs remain minimal.
+
+\subsection{Development Costs, Subscriptions, and Break-Even Point}
+The initial investment is quantified from the actual hours invested by the team valued at a junior developer rate (120 hours $\times$ \$15 USD/hour = \$1,800 USD), setting the capital recovery goal. On this basis, a tiered educational SaaS model is proposed:
+\begin{itemize}
+    \item \textbf{Student Plan (\$3--\$4 USD/month):} Individual access to the step-by-step visual debugger and export of token and symbol tables for lab reports.
+    \item \textbf{Institutional / Faculty Plan (\$150 USD/month per group or lab):} Licenses for 40--50 students per group, professor test file uploads, and practice mode with zero installation.
+\end{itemize}
+
+Table~\ref{tab:modelo_financiero} details the investment recovery projection.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Financial summary of initial investment, institutional subscription, and break-even point.}
+\label{tab:modelo_financiero}
+\begin{tabularx}{\textwidth}{>{\raggedright\arraybackslash}p{4.3cm} >{\raggedright\arraybackslash}X r}
+\toprule
+\textbf{Concept} & \textbf{Base Calculation} & \textbf{Result} \\
+\midrule
+Initial investment (development) & 120 team man-hours $\times$ \$15 USD/hour & \textbf{\$1,800 USD} \\
+Base commercial scenario & 3 universities $\times$ 4 groups per faculty & 12 active groups \\
+Projected monthly revenue & 12 groups $\times$ \$150 USD/month (Institutional Plan) & \textbf{\$1,800 USD/month} \\
+Break-even point & \$1,800 USD investment $\div$ \$1,800 USD/month & \textbf{Month 1 (100\%)} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+With just three universities contracting four groups each (12 active groups), \textbf{Vitro Edu} recovers 100\% of its initial investment during the first month of operation.
+
+\section{Conclusions}
+
+The design, implementation, and commercial structuring of \textbf{Vitro Edu} lead to the following conclusions:
+\begin{itemize}
+    \item \textbf{Complete integration of the four phases:} The final interpreter goes beyond the isolated validations of previous deliveries by unifying lexical analysis, left-factored $LL(1)$ syntax analysis, a dynamic Symbol Table, and real arithmetic evaluation with differentiated diagnosis per phase.
+    \item \textbf{Autonomy and clarity through white-box design:} Programming the entire core in pure Python (\texttt{core/}) using dictionaries, regular expressions, and standard modules (\texttt{re}, \texttt{os}, \texttt{sys}, \texttt{json}, \texttt{http.server}) provided full control over the code, eliminated licensing costs, and simplified deployment in both the console and the browser.
+    \item \textbf{Educational value and financial viability:} Exposing the internal operation of the interpreter across four parallel panels addresses a real difficulty in teaching programming and compilers, supporting an institutional SaaS model capable of reaching its \$1,800 USD break-even point in the first month with three client universities.
+\end{itemize}
+
+\begin{thebibliography}{9}
+\bibitem{aho2006}
+A. V. Aho, M. S. Lam, R. Sethi, and J. D. Ullman,
+\textit{Compilers: Principles, Techniques, and Tools}, 2nd ed.
+Boston, MA, USA: Addison-Wesley Longman Publishing Co., Inc., 2006.
+\end{thebibliography}
+
+\end{document}
